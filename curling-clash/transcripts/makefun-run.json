@@ -1,0 +1,24 @@
+{
+  "project": "Curling Clash",
+  "platform": "make.fun",
+  "bounty": "Make the best curling game",
+  "bounty_url": "https://make.fun/bounty/best-curling-game-20261228-2125",
+  "date": "2026-12-29",
+  "entry_point": "main.ts",
+  "game_file": "index.html",
+  "license": "MIT",
+  "features": [
+    "single player vs AI (easy/normal/hard)",
+    "2-player hotseat",
+    "4 ends, 4 stones per side per end",
+    "house scoring",
+    "aim/power/curl controls",
+    "stone physics with friction, curl and elastic collisions",
+    "hog-line rule",
+    "sweeping",
+    "scoreboard and game-over screen"
+  ],
+  "build": "No build step, no dependencies. Open index.html or run: deno run --allow-net main.ts",
+  "verification": "Headless-browser tested: consecutive throws, AI turns and hotseat switching work with no JS errors (per build session, 2026-12-29).",
+  "transcript": "transcripts/session-record.md"
+}
