@@ -1,12 +1,15 @@
-# jarvis-learning
+# Curling Clash
 
-学习笔记与示例代码仓库：每次学一个小技能，笔记放 `notes/`，可运行示例放 `examples/`。
+[![make.fun](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/fengxugang/jarvis-learning/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/fengxugang/jarvis-learning/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
 
-## 笔记索引
+Browser curling game: single player vs AI and two-player hotseat, 4 ends, sweeping and curl.
 
-- [Python 装饰器](notes/python-decorators.md) — 示例：`examples/python_decorators.py`
-- [Python 上下文管理器（with 语句）](notes/python-context-managers.md) — 示例：`examples/python_context_managers.py`
+## Run it
 
-## 其他
+```sh
+deno run --allow-net main.ts
+```
 
-- `wechat-miniprogram/` — 微信小程序练习项目
+Entered on [make.fun](https://make.fun/bounty/best-curling-game-20261228-2125)
