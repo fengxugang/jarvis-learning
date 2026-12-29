@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Curling Clash — Best Curling Game</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:linear-gradient(160deg,#0b1e3a,#123a6b 55%,#0e2a4f);color:#eef6ff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px}
+  h1{font-size:30px;letter-spacing:1px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  h1 .ice{color:#7fd4ff}
+  .sub{opacity:.85;font-size:13px;margin:4px 0 12px}
+  #wrap{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:100%;max-width:1080px}
+  #rinkBox{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  canvas{display:block;border-radius:10px;max-width:100%;height:auto;touch-action:none;cursor:crosshair}
+  #panel{width:300px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  .score{display:flex;gap:10px;margin-bottom:12px}
+  .card{flex:1;border-radius:12px;padding:10px;text-align:center}
+  .card.red{background:rgba(220,53,69,.22);border:1px solid #e5534b}
+  .card.yellow{background:rgba(240,180,0,.18);border:1px solid #f0b400}
+  .card .name{font-size:13px;font-weight:700}
+  .card .pts{font-size:34px;font-weight:800;line-height:1.1}
+  .card .stones{font-size:12px;opacity:.9;min-height:16px}
+  #status{background:rgba(0,0,0,.3);border-radius:10px;padding:10px;font-size:14px;min-height:58px;margin-bottom:12px;line-height:1.45}
+  label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
+  input[type=range]{width:100%;accent-color:#38b6ff}
+  .row{display:flex;gap:8px;margin-top:8px}
+  button{flex:1;border:0;border-radius:10px;padding:11px 8px;font-size:14px;font-weight:700;cursor:pointer;background:#1d4e79;color:#eaf6ff;transition:.15s}
+  button:hover{filter:brightness(1.25)}
+  button.active{background:#38b6ff;color:#04263f}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #throwBtn{background:linear-gradient(90deg,#ff8a3d,#ff5252);color:#fff;font-size:17px;padding:14px;margin-top:14px;width:100%}
+  #throwBtn:disabled{background:#555}
+  select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:#0e2a4f;color:#fff;font-size:14px}
+  .help{font-size:12px;opacity:.82;line-height:1.55;margin-top:12px}
+  #overlay{position:fixed;inset:0;background:rgba(3,12,28,.82);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+  #overlay .box{background:linear-gradient(160deg,#143d6e,#0b2547);border:1px solid #38b6ff;border-radius:20px;padding:34px 40px;text-align:center;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  #overlay h2{font-size:32px;margin-bottom:8px}
+  #overlay p{margin:6px 0 18px;line-height:1.5}
+  #againBtn{background:linear-gradient(90deg,#38b6ff,#2ee6a8);color:#04263f;font-size:16px;padding:13px 26px}
+  .ends{display:flex;gap:6px;margin:10px 0}
+  .end{flex:1;text-align:center;background:rgba(0,0,0,.28);border-radius:8px;padding:6px 2px;font-size:12px}
+  .end b{display:block;font-size:15px}
+</style>
+</head>
+<body>
+<h1>🥌 Curling <span class="ice">Clash</span></h1>
+<div class="sub">Slide stones into the house · Closest to the button scores · 4 ends · 4 stones each per end</div>
+<div id="wrap">
+  <div id="rinkBox"><canvas id="game" width="680" height="560"></canvas></div>
+  <div id="panel">
+    <div class="score">
+      <div class="card red"><div class="name">🔴 <span id="name0">You</span></div><div class="pts" id="score0">0</div><div class="stones" id="stones0"></div></div>
+      <div class="card yellow"><div class="name">🟡 <span id="name1">AI</span></div><div class="pts" id="score1">0</div><div class="stones" id="stones1"></div></div>
+    </div>
+    <div class="ends" id="ends"></div>
+    <div id="status">Loading…</div>
+    <label>Game mode</label>
+    <select id="mode">
+      <option value="ai" selected>🤖 Single player vs AI</option>
+      <option value="hotseat">👥 Two players (hotseat)</option>
+    </select>
+    <label>AI difficulty</label>
+    <select id="diff">
+      <option value="easy">Easy</option>
+      <option value="normal" selected>Normal</option>
+      <option value="hard">Hard</option>
+    </select>
+    <label>Power <span id="powerVal">55</span>%</label>
+    <input type="range" id="power" min="15" max="100" value="55">
+    <label>Curl (spin)</label>
+    <div class="row">
+      <button id="curlL">↩ Left</button>
+      <button id="curl0" class="active">Straight</button>
+      <button id="curlR">Right ↪</button>
+    </div>
+    <button id="throwBtn">🥌 Throw stone</button>
+    <div class="row">
+      <button id="newBtn">↺ New game</button>
+      <button id="sweepBtn" disabled>🧹 Sweep!</button>
+    </div>
+    <div class="help">
+      <b>How to play:</b> Move mouse / drag on the ice to aim (dashed line).
+      Set power &amp; curl, then Throw. While your stone slides, mash
+      <b>Sweep</b> (or press Space) to make it travel farther &amp; straighter.
+      Knock rival stones out of the house! After both sides throw 4 stones,
+      the side with the stone closest to the centre scores 1 point per stone
+      closer than the rival's best. Highest total after 4 ends wins.
+    </div>
+  </div>
+</div>
+<div id="overlay"><div class="box">
+  <h2 id="overTitle">🏆 Game over</h2>
+  <p id="overText"></p>
+  <button id="againBtn">Play again</button>
+</div></div>
+
+<script>
+'use strict';
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const W=cv.width,H=cv.height;
+// Rink geometry: throw from bottom, house near top
+const HOUSE={x:W/2,y:128};
+const RINGS=[{r:96,c:'#2f7fd0'},{r:72,c:'#ffffff'},{r:48,c:'#d93a3a'},{r:24,c:'#ffffff'},{r:9,c:'#d93a3a'}];
+const START={x:W/2,y:H-58};
+const STONE_R=15, STONES_PER_END=4, TOTAL_ENDS=4;
+const COLORS=['#e0382e','#f5b301'];
+const $=id=>document.getElementById(id);
+
+let mode='ai', curl=0;
+let stones=[], moving=false, sweeping=0;
+let turn=0, thrown=[0,0], endNum=1, totals=[0,0], endScores=[];
+let aim={x:HOUSE.x,y:HOUSE.y};
+let gameOver=false, aiTimer=null, lastT=0;
+let particles=[];
+
+function playerName(p){
+  if(mode==='hotseat') return p===0?'Player 1':'Player 2';
+  return p===0?'You':'AI';
+}
+function isAITurn(){return mode==='ai'&&turn===1&&!gameOver;}
+function setStatus(t){$('status').innerHTML=t;}
+
+function newGame(){
+  mode=$('mode').value;
+  stones=[];thrown=[0,0];endNum=1;totals=[0,0];endScores=[];turn=0;
+  moving=false;gameOver=false;particles=[];
+  $('overlay').style.display='none';
+  $('name0').textContent=playerName(0);$('name1').textContent=playerName(1);
+  updateUI();
+  setStatus(`<b>End 1</b> — ${playerName(0)} to throw. Aim with the mouse, set power, hit Throw!`);
+}
+function updateUI(){
+  $('score0').textContent=totals[0];$('score1').textContent=totals[1];
+  for(let p=0;p<2;p++){
+    let left=STONES_PER_END-thrown[p],s='';
+    for(let i=0;i<STONES_PER_END;i++)s+=i<left?'●':'○';
+    $('stones'+p).textContent=s;
+  }
+  let eh='';
+  for(let i=0;i<TOTAL_ENDS;i++){
+    const e=endScores[i];
+    eh+=`<div class="end">End ${i+1}<b>${e?e[0]+'–'+e[1]:(i+1===endNum&&!gameOver?'▶':'·')}</b></div>`;
+  }
+  $('ends').innerHTML=eh;
+  const humanTurn=!moving&&!gameOver&&!isAITurn();
+  $('throwBtn').disabled=!humanTurn;
+  $('throwBtn').textContent=isAITurn()?'🤖 AI is thinking…':`🥌 Throw — ${playerName(turn)}`;
+  $('sweepBtn').disabled=!moving;
+}
+function throwStone(p,angle,power,spin){
+  const speed=90+power*3.3; // px/s
+  stones.push({x:START.x,y:START.y,vx:Math.sin(angle)*speed,vy:-Math.cos(angle)*speed,
+    spin:spin,owner:p,rot:0,dead:false});
+  thrown[p]++;moving=true;sweeping=0;
+  setStatus(`${playerName(p)} slides the stone… ${mode==='ai'&&p===0||mode==='hotseat'?'Sweep with Space!':''}`);
+  updateUI();
+}
+function humanThrow(){
+  if(moving||gameOver||isAITurn())return;
+  const dx=aim.x-START.x,dy=START.y-aim.y;
+  const angle=Math.atan2(dx,Math.max(40,dy));
+  throwStone(turn,angle,+$('power').value,curl);
+}
+// ---------- AI ----------
+function aiThrow(){
+  if(gameOver||moving)return;
+  const diff=$('diff').value;
+  const err={easy:26,normal:14,hard:6}[diff];
+  const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
+  // Target: own guard if ahead in house, else draw to button or hit rival best stone
+  const inHouse=stones.filter(s=>!s.dead&&dist(s,HOUSE)<=RINGS[0].r+STONE_R);
+  const mine=inHouse.filter(s=>s.owner===1).sort((a,b)=>dist(a,HOUSE)-dist(b,HOUSE));
+  const theirs=inHouse.filter(s=>s.owner===0).sort((a,b)=>dist(a,HOUSE)-dist(b,HOUSE));
+  let tx=HOUSE.x+gauss()*err,ty=HOUSE.y+gauss()*err,power=55;
+  const distToHouse=START.y-HOUSE.y;
+  if(theirs.length&&(!mine.length||dist(theirs[0],HOUSE)<dist(mine[0],HOUSE))&&Math.random()<0.75){
+    // Takeout: aim at rival stone, extra power
+    tx=theirs[0].x+gauss()*err*0.7;ty=theirs[0].y;power=78+gauss()*6;
+  }else if(mine.length&&thrown[1]===STONES_PER_END-1){
+    // Guard in front of house
+    tx=HOUSE.x+gauss()*30;ty=HOUSE.y+150;power=38;
+  }else{
+    // Draw: power tuned so friction stops it near target.
+    // Friction decel ~95 px/s^2; v=90+3.3*power; stop dist=v^2/(2*95)
+    const d=START.y-ty;
+    const v=Math.sqrt(2*95*d);
+    power=(v-90)/3.3+gauss()*({easy:7,normal:4,hard:2}[diff]);
+  }
+  power=Math.max(15,Math.min(100,power));
+  const angle=Math.atan2(tx-START.x,START.y-ty);
+  const spin=Math.random()<0.5?-1:1;
+  // Compensate curl drift roughly
+  throwStone(1,angle-spin*0.035,power,spin);
+}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+// ---------- Physics ----------
+function step(dt){
+  let anyMoving=false;
+  for(const s of stones){
+    if(s.dead)continue;
+    const sp=Math.hypot(s.vx,s.vy);
+    if(sp>0){
+      anyMoving=true;
+      // Curl: lateral acceleration grows as stone slows
+      const curlAcc=s.spin*(sp<260?46:16)*(sweeping>0?0.35:1);
+      const px=-s.vy/sp,py=s.vx/sp;
+      s.vx+=px*curlAcc*dt;s.vy+=py*curlAcc*dt;
+      // Friction
+      const dec=(sweeping>0?52:95)*dt;
+      const nsp=Math.max(0,sp-dec);
+      if(nsp===0){s.vx=0;s.vy=0;}
+      else{const k=nsp/sp;s.vx*=k;s.vy*=k;}
+      s.x+=s.vx*dt;s.y+=s.vy*dt;
+      s.rot+=s.spin*dt*1.4;
+      if(sweeping>0&&Math.random()<0.6)
+        particles.push({x:s.x+(Math.random()-0.5)*30,y:s.y+14,vx:(Math.random()-0.5)*40,vy:30+Math.random()*40,life:0.5});
+      // Out of bounds
+      if(s.x<STONE_R||s.x>W-STONE_R||s.y<STONE_R-6||s.y>H+40){s.dead=true;s.vx=s.vy=0;}
+    }
+  }
+  // Collisions (equal mass elastic)
+  for(let i=0;i<stones.length;i++)for(let j=i+1;j<stones.length;j++){
+    const a=stones[i],b=stones[j];
+    if(a.dead||b.dead)continue;
+    const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),min=STONE_R*2;
+    if(d>0&&d<min){
+      const nx=dx/d,ny=dy/d,overlap=(min-d)/2;
+      a.x-=nx*overlap;a.y-=ny*overlap;b.x+=nx*overlap;b.y+=ny*overlap;
+      const rvn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+      if(rvn<0){
+        const imp=-rvn*0.92;
+        a.vx-=imp*nx;a.vy-=imp*ny;b.vx+=imp*nx;b.vy+=imp*ny;
+        a.spin*=0.5;b.spin=a.spin;
+        burst((a.x+b.x)/2,(a.y+b.y)/2);
+      }
+    }
+  }
+  particles=particles.filter(p=>(p.life-=dt)>0);
+  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;}
+  if(sweeping>0)sweeping-=dt;
+  if(moving&&!anyMoving){moving=false;onStoneStopped();}
+}
+function burst(x,y){for(let i=0;i<10;i++)particles.push({x,y,vx:(Math.random()-0.5)*160,vy:(Math.random()-0.5)*160,life:0.45});}
+function onStoneStopped(){
+  // Remove stones that never crossed hog line area (stopped too short) — keep simple: remove if below y=H-190 and not in play path? Real rule: must cross hog line.
+  for(const s of stones) if(!s.dead&&s.y>H-170){s.dead=true;}
+  if(thrown[0]>=STONES_PER_END&&thrown[1]>=STONES_PER_END){scoreEnd();return;}
+  turn=1-turn;
+  updateUI();
+  if(isAITurn()){
+    setStatus(`🤖 AI is lining up its shot…`);
+    aiTimer=setTimeout(aiThrow,900);
+  }else{
+    setStatus(`<b>End ${endNum}</b> — ${playerName(turn)} to throw (${STONES_PER_END-thrown[turn]} stones left).`);
+  }
+}
+function scoreEnd(){
+  const inHouse=stones.filter(s=>!s.dead&&dist(s,HOUSE)<=RINGS[0].r+STONE_R)
+    .sort((a,b)=>dist(a,HOUSE)-dist(b,HOUSE));
+  let pts=[0,0],msg;
+  if(!inHouse.length){msg='Blank end — no stones in the house, nobody scores.';}
+  else{
+    const winner=inHouse[0].owner;
+    const rivalBest=inHouse.find(s=>s.owner!==winner);
+    const limit=rivalBest?dist(rivalBest,HOUSE):Infinity;
+    pts[winner]=inHouse.filter(s=>s.owner===winner&&dist(s,HOUSE)<limit).length;
+    msg=`${playerName(winner)} scores <b>${pts[winner]}</b> point${pts[winner]>1?'s':''} in end ${endNum}!`;
+  }
+  totals[0]+=pts[0];totals[1]+=pts[1];endScores.push(pts);
+  if(endNum>=TOTAL_ENDS){finishGame(msg);return;}
+  endNum++;stones=[];thrown=[0,0];
+  // Loser of end (or non-scorer) throws first next end; blank: keep alternating
+  turn=pts[0]>pts[1]?1:pts[1]>pts[0]?0:turn;
+  updateUI();
+  setStatus(msg+`<br><b>End ${endNum}</b> — ${playerName(turn)} throws first.`);
+  if(isAITurn())aiTimer=setTimeout(aiThrow,1200);
+}
+function finishGame(lastMsg){
+  gameOver=true;updateUI();
+  let title,text;
+  if(totals[0]===totals[1]){title='🤝 It\'s a draw!';text=`Final score ${totals[0]}–${totals[1]}. Honours even on the ice.`;}
+  else{
+    const w=totals[0]>totals[1]?0:1;
+    title=(mode==='ai'?(w===0?'🏆 You win!':'🤖 AI wins'):`🏆 ${playerName(w)} wins!`);
+    text=`Final score ${totals[0]}–${totals[1]} after ${TOTAL_ENDS} ends.`;
+  }
+  setStatus(lastMsg+'<br><b>Game over.</b> '+text);
+  $('overTitle').textContent=title;
+  $('overText').innerHTML=text+'<br>Ends: '+endScores.map(e=>e[0]+'–'+e[1]).join(' · ');
+  setTimeout(()=>{$('overlay').style.display='flex';},700);
+}
+// ---------- Drawing ----------
+function draw(){
+  // Ice
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#eaf6ff');g.addColorStop(1,'#cfe9fb');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // Pebble texture
+  ctx.fillStyle='rgba(120,180,230,.18)';
+  for(let i=0;i<260;i++){const x=(i*137.5)%W,y=(i*89.3)%H;ctx.fillRect(x,y,2,2);}
+  // Side lines
+  ctx.strokeStyle='#7fb6dd';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(26,0);ctx.lineTo(26,H);ctx.moveTo(W-26,0);ctx.lineTo(W-26,H);ctx.stroke();
+  // Centre line
+  ctx.strokeStyle='rgba(90,150,200,.5)';ctx.lineWidth=2;ctx.setLineDash([8,8]);
+  ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+  // Hog line
+  ctx.strokeStyle='#d93a3a';ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(26,H-170);ctx.lineTo(W-26,H-170);ctx.stroke();
+  ctx.fillStyle='#d93a3a';ctx.font='bold 12px sans-serif';ctx.fillText('HOG LINE',34,H-178);
+  // Tee line through house
+  ctx.strokeStyle='rgba(90,150,200,.6)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(26,HOUSE.y);ctx.lineTo(W-26,HOUSE.y);ctx.stroke();
+  // House rings
+  for(const r of RINGS){ctx.beginPath();ctx.arc(HOUSE.x,HOUSE.y,r.r,0,7);ctx.fillStyle=r.c;ctx.fill();
+    ctx.strokeStyle='rgba(40,90,140,.35)';ctx.lineWidth=1;ctx.stroke();}
+  // Hack
+  ctx.fillStyle='#33506e';ctx.fillRect(START.x-26,START.y+16,52,8);
+  // Aim line
+  if(!moving&&!gameOver&&!isAITurn()){
+    ctx.strokeStyle=COLORS[turn];ctx.lineWidth=2.5;ctx.setLineDash([7,7]);
+    ctx.beginPath();ctx.moveTo(START.x,START.y);
+    const dx=aim.x-START.x,dy=aim.y-START.y,len=Math.hypot(dx,dy)||1;
+    ctx.lineTo(START.x+dx/len*330,START.y+dy/len*330);ctx.stroke();ctx.setLineDash([]);
+    // Ghost stone at start
+    drawStone(START.x,START.y,turn,0,0.55);
+    // Broom target
+    ctx.beginPath();ctx.arc(aim.x,aim.y,10,0,7);ctx.strokeStyle='#ff8a3d';ctx.lineWidth=3;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(aim.x-14,aim.y);ctx.lineTo(aim.x+14,aim.y);
+    ctx.moveTo(aim.x,aim.y-14);ctx.lineTo(aim.x,aim.y+14);ctx.stroke();
+  }
+  // Stones (sorted by y for slight depth)
+  for(const s of [...stones].sort((a,b)=>a.y-b.y)) if(!s.dead)drawStone(s.x,s.y,s.owner,s.rot,1);
+  // Particles
+  ctx.fillStyle='rgba(255,255,255,.9)';
+  for(const p of particles){ctx.beginPath();ctx.arc(p.x,p.y,2.4,0,7);ctx.fill();}
+  if(sweeping>0){ctx.fillStyle='#0b4a7a';ctx.font='bold 20px sans-serif';ctx.textAlign='center';
+    ctx.fillText('🧹 SWEEPING!',W/2,H-196);ctx.textAlign='left';}
+}
+function drawStone(x,y,owner,rot,alpha){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);
+  ctx.beginPath();ctx.ellipse(2,4,STONE_R,STONE_R*0.92,0,0,7);
+  ctx.fillStyle='rgba(30,60,90,.25)';ctx.fill();
+  const g=ctx.createRadialGradient(-5,-6,3,0,0,STONE_R);
+  g.addColorStop(0,'#fdfdfd');g.addColorStop(0.65,'#c9d4dd');g.addColorStop(1,'#8fa3b3');
+  ctx.beginPath();ctx.arc(0,0,STONE_R,0,7);ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle='#5d7285';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,STONE_R*0.68,0,7);ctx.fillStyle=COLORS[owner];ctx.fill();
+  ctx.rotate(rot);
+  ctx.fillStyle='rgba(255,255,255,.92)';
+  ctx.fillRect(-2.5,-STONE_R*0.62,5,STONE_R*0.5); // handle
+  ctx.beginPath();ctx.arc(0,0,3.4,0,7);ctx.fill();
+  ctx.restore();
+}
+function loop(t){
+  const dt=Math.min(0.033,(t-lastT)/1000||0.016);lastT=t;
+  if(moving)step(dt);
+  else if(particles.length)step(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+// ---------- Input ----------
+function canvasPos(e){
+  const r=cv.getBoundingClientRect();
+  const cx=(e.touches?e.touches[0].clientX:e.clientX),cy=(e.touches?e.touches[0].clientY:e.clientY);
+  return{x:(cx-r.left)*W/r.width,y:(cy-r.top)*H/r.height};
+}
+cv.addEventListener('mousemove',e=>{aim=canvasPos(e);});
+cv.addEventListener('touchmove',e=>{aim=canvasPos(e);e.preventDefault();},{passive:false});
+cv.addEventListener('click',e=>{aim=canvasPos(e);});
+$('power').addEventListener('input',e=>$('powerVal').textContent=e.target.value);
+function setCurl(v,btn){curl=v;for(const id of['curlL','curl0','curlR'])$(id).classList.remove('active');btn.classList.add('active');}
+$('curlL').onclick=e=>setCurl(-1,e.target);
+$('curl0').onclick=e=>setCurl(0,e.target);
+$('curlR').onclick=e=>setCurl(1,e.target);
+$('throwBtn').onclick=humanThrow;
+$('newBtn').onclick=()=>{clearTimeout(aiTimer);newGame();};
+$('againBtn').onclick=()=>{clearTimeout(aiTimer);newGame();};
+$('mode').onchange=()=>{clearTimeout(aiTimer);newGame();};
+function sweep(){if(moving)sweeping=Math.max(sweeping,0.45);}
+$('sweepBtn').onclick=sweep;
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();if(moving)sweep();else humanThrow();}
+  if(e.code==='ArrowUp'){$('power').value=Math.min(100,+$('power').value+2);$('powerVal').textContent=$('power').value;}
+  if(e.code==='ArrowDown'){$('power').value=Math.max(15,+$('power').value-2);$('powerVal').textContent=$('power').value;}
+});
+// Demo stones for a lively first paint / screenshot (cleared on first throw via newGame state? keep as decoration only before start)
+newGame();
+// Place a few showcase stones in the house so the rink looks alive; they are cleared when player starts via New game or first throw replaces scene:
+stones=[
+ {x:HOUSE.x-26,y:HOUSE.y-14,vx:0,vy:0,spin:0,owner:0,rot:0.4,dead:false,demo:true},
+ {x:HOUSE.x+34,y:HOUSE.y+20,vx:0,vy:0,spin:0,owner:1,rot:-0.6,dead:false,demo:true},
+ {x:HOUSE.x+4,y:HOUSE.y+58,vx:0,vy:0,spin:0,owner:0,rot:1.1,dead:false,demo:true},
+];
+const _humanThrow=humanThrow;
+humanThrow=function(){ if(stones.some(s=>s.demo)) stones=[]; _humanThrow(); };
+$('throwBtn').onclick=humanThrow;
+setStatus('<b>End 1</b> — You to throw. Aim with the mouse, set power &amp; curl, hit Throw! (Showcase stones clear on first throw.)');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
